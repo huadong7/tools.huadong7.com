@@ -1,0 +1,5 @@
+04-测试验证/classes/
+04-测试验证/tmp/
+*.class
+.DS_Store
+Thumbs.db

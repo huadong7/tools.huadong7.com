@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jasypt 加解密 - dong的工具箱</title>
+  <meta name="description" content="浏览器本地运行的 Jasypt 加解密工具，兼容 PBEWithHmacSHA256AndAES_128。">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+  <div data-site-header data-active="Jasypt 加解密"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="../../">首页</a> / Jasypt 加解密</div>
+
+    <section class="panel">
+      <h2>Jasypt 加解密</h2>
+      <p class="hint">兼容 jasypt 1.9.3 的 PBEWithHmacSHA256AndAES_128：PBKDF2-HMAC-SHA256（1000 次） + AES-128-CBC，输出 Base64 密文。</p>
+
+      <div class="note">
+        <strong>安全说明：</strong>本页完全在浏览器本地运行，不发起任何网络请求。加密口令与明文不会上传到服务器。页面关闭后不保留任何输入内容。
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="加解密模式">
+        <button class="tab active" id="tab-encrypt" data-mode="encrypt" type="button">加密</button>
+        <button class="tab" id="tab-decrypt" data-mode="decrypt" type="button">解密</button>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="password">加密口令</label>
+          <input id="password" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="与应用中 jasypt.encryptor.password 一致">
+        </div>
+        <div class="field">
+          <label for="algorithm">算法</label>
+          <select id="algorithm" class="select">
+            <option value="PBEWithHmacSHA256AndAES_128">PBEWithHmacSHA256AndAES_128</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="checkbox-label">
+          <input id="show-password" type="checkbox"> 显示口令
+        </label>
+      </div>
+
+      <div class="field" id="input-field">
+        <label for="input-text" id="input-label">明文</label>
+        <textarea id="input-text" class="textarea" spellcheck="false" placeholder="输入待加密的明文；支持每行一条，批量处理"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="checkbox-label">
+          <input id="wrap-enc" type="checkbox" checked> 输出带 ENC( ) 包裹（用于 Spring Boot 配置）
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button id="run-btn" class="btn" type="button">加密</button>
+        <button id="copy-btn" class="btn ghost" type="button">复制结果</button>
+        <button id="clear-btn" class="btn ghost" type="button">清空</button>
+      </div>
+
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="field" style="margin-bottom:0">
+        <label for="output-text" id="output-label">密文结果</label>
+        <textarea id="output-text" class="textarea" readonly spellcheck="false" placeholder="结果将显示在这里"></textarea>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>使用说明</h2>
+      <p class="hint">与 Java 工具 jasypt-tool-1.0.jar 完全互认：本页加密的密文可由 Java 侧按相同口令解密，反之亦然。</p>
+      <ul class="hint" style="padding-left:18px;margin:0">
+        <li>salt 与 IV 每次加密随机生成，因此同一明文多次加密结果不同，均属正常。</li>
+        <li>解密框可直接粘贴 <code>ENC(...)</code> 形式或裸 Base64 密文，程序会自动识别。</li>
+        <li>口令区分大小写，且必须与目标应用配置中的口令完全一致。</li>
+        <li>批量模式按换行拆分，逐行处理并逐行输出结果。</li>
+      </ul>
+    </section>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../../assets/js/jasypt-crypto.js"></script>
+  <script src="../../assets/js/site.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var mode = 'encrypt';
+    var passwordInput = document.getElementById('password');
+    var showPassword = document.getElementById('show-password');
+    var algorithm = document.getElementById('algorithm');
+    var inputText = document.getElementById('input-text');
+    var outputText = document.getElementById('output-text');
+    var wrapEnc = document.getElementById('wrap-enc');
+    var runBtn = document.getElementById('run-btn');
+    var copyBtn = document.getElementById('copy-btn');
+    var clearBtn = document.getElementById('clear-btn');
+    var message = document.getElementById('message');
+    var inputLabel = document.getElementById('input-label');
+    var outputLabel = document.getElementById('output-label');
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = 'message show ' + (type || 'success');
+    }
+
+    function clearMessage() {
+      message.textContent = '';
+      message.className = 'message';
+    }
+
+    function setMode(next) {
+      mode = next;
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.classList.toggle('active', tab.getAttribute('data-mode') === mode);
+      });
+      runBtn.textContent = mode === 'encrypt' ? '加密' : '解密';
+      inputLabel.textContent = mode === 'encrypt' ? '明文' : '密文（支持 ENC(...) 或 Base64）';
+      outputLabel.textContent = mode === 'encrypt' ? '密文结果' : '明文结果';
+      inputText.placeholder = mode === 'encrypt'
+        ? '输入待加密的明文；支持每行一条，批量处理'
+        : '粘贴密文；支持每行一条，批量处理';
+      clearMessage();
+    }
+
+    async function processLine(line) {
+      var value = mode === 'encrypt'
+        ? await window.JasyptCrypto.encrypt(line, passwordInput.value, algorithm.value)
+        : await window.JasyptCrypto.decrypt(line, passwordInput.value, algorithm.value);
+      if (mode === 'encrypt' && wrapEnc.checked) {
+        return 'ENC(' + value + ')';
+      }
+      return value;
+    }
+
+    async function run() {
+      clearMessage();
+      var raw = inputText.value;
+      if (!raw.trim()) {
+        showMessage('请先输入需要处理的内容', 'error');
+        return;
+      }
+      if (!passwordInput.value) {
+        showMessage('请输入加密口令', 'error');
+        return;
+      }
+      var lines = raw.split(/\r?\n/).filter(function (line) {
+        return line.trim().length > 0;
+      });
+      runBtn.disabled = true;
+      runBtn.textContent = '处理中...';
+      try {
+        var results = [];
+        for (var i = 0; i < lines.length; i++) {
+          results.push(await processLine(lines[i]));
+        }
+        outputText.value = results.join('\n');
+        showMessage('处理完成，共 ' + results.length + ' 条', 'success');
+      } catch (e) {
+        showMessage('处理失败：' + (e && e.message ? e.message : String(e)), 'error');
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = mode === 'encrypt' ? '加密' : '解密';
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        setMode(tab.getAttribute('data-mode'));
+      });
+    });
+    showPassword.addEventListener('change', function () {
+      passwordInput.type = this.checked ? 'text' : 'password';
+    });
+    wrapEnc.addEventListener('change', function () {
+      if (mode === 'encrypt' && outputText.value.startsWith('ENC(')) {
+        clearMessage();
+      }
+    });
+    runBtn.addEventListener('click', run);
+    clearBtn.addEventListener('click', function () {
+      inputText.value = '';
+      outputText.value = '';
+      clearMessage();
+    });
+    copyBtn.addEventListener('click', async function () {
+      if (!outputText.value) {
+        showMessage('当前没有可复制的结果', 'error');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(outputText.value);
+        showMessage('已复制到剪贴板', 'success');
+      } catch (e) {
+        outputText.select();
+        document.execCommand('copy');
+        showMessage('已复制到剪贴板', 'success');
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
