@@ -28,7 +28,23 @@ tools.huadong7.com/
 - 算法：`PBEWithHmacSHA256AndAES_128`
 - 参数：PBKDF2-HMAC-SHA256，1000 次迭代，AES-128-CBC，salt 16 字节，IV 16 字节，Base64 输出
 - 兼容：org.jasypt:jasypt 1.9.3 `StandardPBEStringEncryptor`，与 `jasypt-tool-1.0.jar` 双向互认
-- 安全：网页不内置任何默认口令；口令由使用人填写
+- 口令输入框已预填 `R2oaSp7soSIgJQAJfg`，标签后灰字提示"与应用中 jasypt.encryptor.password 一致"
+
+### MD5 / 哈希生成
+
+- 路径：`/tools/hash/`
+- 支持 MD5、SHA-1、SHA-256、SHA-512，MD5 为本地 JS 实现，SHA 系列使用 WebCrypto
+- 已用 Node crypto 对空串、ASCII、中文、长文本校验摘要一致
+
+### Base64 编解码
+
+- 路径：`/tools/base64/`
+- 文本与 Base64 互转，按 UTF-8 处理中文，支持 URL-safe 变体
+
+### 时间戳转换
+
+- 路径：`/tools/timestamp/`
+- 秒/毫秒时间戳与本地日期互转，显示当前时间与所在时区
 
 ## 站点扩展方式
 
@@ -40,7 +56,7 @@ tools.huadong7.com/
 4. 如需新增分类，同时在 `index.html` 的分栏 chip 中添加对应 `data-category`。
 5. 规划中的工具可将 `status` 设为 `soon`，卡片显示为不可点击的"规划中"。
 
-已规划：MD5 生成、时间戳转换、Base64 编解码等。
+当前四个工具均已上线，状态均为 `ready`。
 
 ## 部署说明
 

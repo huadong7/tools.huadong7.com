@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>时间戳转换 - dong的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+  <div data-site-header data-active="时间戳转换"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="../../">首页</a> / 时间戳转换</div>
+
+    <section class="panel">
+      <h2>时间戳转换</h2>
+      <p class="hint">Unix 时间戳与本地时间互转，支持秒与毫秒。按浏览器所在时区显示。</p>
+
+      <div class="tabs">
+        <button class="tab active" id="tab-to-date" data-mode="toDate" type="button">时间戳转日期</button>
+        <button class="tab" id="tab-to-ts" data-mode="toTs" type="button">日期转时间戳</button>
+      </div>
+
+      <div class="field" id="ts-unit-field">
+        <label>时间戳单位</label>
+        <div class="chips">
+          <button class="chip active" data-unit="s" type="button">秒</button>
+          <button class="chip" data-unit="ms" type="button">毫秒</button>
+        </div>
+      </div>
+
+      <div class="field" id="ts-input-field">
+        <label for="ts-input" id="ts-input-label">时间戳</label>
+        <input id="ts-input" class="input" autocomplete="off" spellcheck="false" placeholder="例如 1700000000">
+      </div>
+
+      <div class="field" id="date-input-field" style="display:none">
+        <label for="date-input">日期时间（本地时区）</label>
+        <input id="date-input" class="input" type="datetime-local" step="1">
+      </div>
+
+      <div class="btn-row">
+        <button id="ts-run" class="btn" type="button">转换</button>
+        <button id="ts-now" class="btn ghost" type="button">填入当前时间</button>
+        <button id="ts-copy" class="btn ghost" type="button">复制结果</button>
+        <button id="ts-clear" class="btn ghost" type="button">清空</button>
+      </div>
+
+      <div id="ts-msg" class="message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="field" style="margin-bottom:0">
+        <label for="ts-output" id="ts-output-label">转换结果</label>
+        <textarea id="ts-output" class="textarea auto" rows="1" readonly spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>当前时间</h2>
+      <div id="now-display" class="hint">加载中...</div>
+    </section>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../../assets/js/site.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var mode = 'toDate';
+    var unit = 's';
+    var tsInput = document.getElementById('ts-input');
+    var dateInput = document.getElementById('date-input');
+    var output = document.getElementById('ts-output');
+    var runBtn = document.getElementById('ts-run');
+    var nowBtn = document.getElementById('ts-now');
+    var copyBtn = document.getElementById('ts-copy');
+    var clearBtn = document.getElementById('ts-clear');
+    var msg = document.getElementById('ts-msg');
+    var inputLabel = document.getElementById('ts-input-label');
+    var outputLabel = document.getElementById('ts-output-label');
+    var tsInputField = document.getElementById('ts-input-field');
+    var dateInputField = document.getElementById('date-input-field');
+    var unitField = document.getElementById('ts-unit-field');
+
+    function pad(n, width) { return String(n).padStart(width || 2, '0'); }
+
+    function formatDate(date) {
+      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' +
+        pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
+    }
+
+    function showMessage(text, type) {
+      msg.textContent = text;
+      msg.className = 'message show ' + (type || 'success');
+    }
+
+    function clearMessage() {
+      msg.textContent = '';
+      msg.className = 'message';
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, 42) + 'px';
+    }
+
+    function run() {
+      clearMessage();
+      try {
+        if (mode === 'toDate') {
+          var raw = tsInput.value.trim();
+          if (!raw || !/^-?\d+$/.test(raw)) {
+            showMessage('请输入整数时间戳', 'error');
+            return;
+          }
+          var millis = unit === 's' ? Number(raw) * 1000 : Number(raw);
+          var date = new Date(millis);
+          if (isNaN(date.getTime())) {
+            showMessage('时间戳超出有效范围', 'error');
+            return;
+          }
+          output.value = formatDate(date) + ' (UTC' + timezoneOffset() + ')';
+        } else {
+          if (!dateInput.value) {
+            showMessage('请选择日期时间', 'error');
+            return;
+          }
+          var localDate = new Date(dateInput.value);
+          if (isNaN(localDate.getTime())) {
+            showMessage('日期格式无效', 'error');
+            return;
+          }
+          output.value = String(unit === 's'
+            ? Math.floor(localDate.getTime() / 1000)
+            : localDate.getTime());
+        }
+        autoResize(output);
+        showMessage('转换完成', 'success');
+      } catch (e) {
+        showMessage('转换失败：' + (e && e.message ? e.message : String(e)), 'error');
+      }
+    }
+
+    function timezoneOffset() {
+      var offset = -new Date().getTimezoneOffset() / 60;
+      return (offset >= 0 ? '+' : '') + offset;
+    }
+
+    function refreshNow() {
+      var now = new Date();
+      document.getElementById('now-display').textContent =
+        formatDate(now) + '  |  秒: ' + Math.floor(Date.now() / 1000) + '  |  毫秒: ' + Date.now() + '  |  UTC' + timezoneOffset();
+    }
+
+    document.querySelectorAll('.tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { setMode(tab.getAttribute('data-mode')); });
+    });
+    document.querySelectorAll('.chip[data-unit]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        unit = chip.getAttribute('data-unit');
+        document.querySelectorAll('.chip[data-unit]').forEach(function (c) { c.classList.remove('active'); });
+        chip.classList.add('active');
+        clearMessage();
+      });
+    });
+    function setMode(next) {
+      mode = next;
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.classList.toggle('active', tab.getAttribute('data-mode') === mode);
+      });
+      var toDate = mode === 'toDate';
+      tsInputField.style.display = toDate ? '' : 'none';
+      dateInputField.style.display = toDate ? 'none' : '';
+      unitField.style.display = toDate ? '' : 'none';
+      runBtn.textContent = '转换';
+      outputLabel.textContent = toDate ? '日期时间结果' : '时间戳结果';
+      clearMessage();
+    }
+    runBtn.addEventListener('click', run);
+    nowBtn.addEventListener('click', function () {
+      var now = new Date();
+      if (mode === 'toDate') {
+        tsInput.value = String(unit === 's' ? Math.floor(now.getTime() / 1000) : now.getTime());
+      } else {
+        var local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+        dateInput.value = local.toISOString().slice(0, 19);
+      }
+      clearMessage();
+    });
+    copyBtn.addEventListener('click', async function () {
+      if (!output.value) {
+        showMessage('当前没有可复制的结果', 'error');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(output.value);
+        showMessage('已复制到剪贴板', 'success');
+      } catch (e) {
+        output.select();
+        document.execCommand('copy');
+        showMessage('已复制到剪贴板', 'success');
+      }
+    });
+    clearBtn.addEventListener('click', function () {
+      tsInput.value = '';
+      dateInput.value = '';
+      output.value = '';
+      autoResize(output);
+      clearMessage();
+    });
+
+    autoResize(output);
+    refreshNow();
+    setInterval(refreshNow, 1000);
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MD5 / 哈希生成 - dong的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+  <div data-site-header data-active="MD5 / 哈希生成"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="../../">首页</a> / MD5 / 哈希生成</div>
+
+    <section class="panel">
+      <h2>MD5 / 哈希生成</h2>
+      <p class="hint">对文本计算摘要，支持 MD5、SHA-1、SHA-256、SHA-512。全部在浏览器本地完成。</p>
+
+      <div class="field">
+        <label for="hash-input">输入文本</label>
+        <textarea id="hash-input" class="textarea auto" rows="1" spellcheck="false" placeholder="输入要计算摘要的文本"></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button id="hash-btn" class="btn" type="button">计算</button>
+        <button id="hash-copy" class="btn ghost" type="button">复制全部结果</button>
+        <button id="hash-clear" class="btn ghost" type="button">清空</button>
+      </div>
+
+      <div id="hash-msg" class="message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <h2>计算结果</h2>
+      <p class="hint">MD5 由本地脚本实现，SHA 系列由浏览器 WebCrypto 生成。</p>
+      <div id="hash-results"></div>
+    </section>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../../assets/js/site.js"></script>
+  <script src="../../assets/js/md5.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var input = document.getElementById('hash-input');
+    var btn = document.getElementById('hash-btn');
+    var copyBtn = document.getElementById('hash-copy');
+    var clearBtn = document.getElementById('hash-clear');
+    var results = document.getElementById('hash-results');
+    var msg = document.getElementById('hash-msg');
+    var encoder = new TextEncoder();
+
+    function showMessage(text, type) {
+      msg.textContent = text;
+      msg.className = 'message show ' + (type || 'success');
+    }
+
+    function clearMessage() {
+      msg.textContent = '';
+      msg.className = 'message';
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, 42) + 'px';
+    }
+
+    input.addEventListener('input', function () { autoResize(this); });
+    autoResize(input);
+
+    function resultRow(name, value) {
+      return '<div class="field"><label>' + name + '</label>' +
+        '<input class="input" readonly value="' + value + '" onclick="this.select()"></div>';
+    }
+
+    async function compute() {
+      clearMessage();
+      var text = input.value;
+      if (!text) {
+        showMessage('请先输入文本', 'error');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '计算中...';
+      try {
+        var bytes = encoder.encode(text);
+        var md5Value = window.MD5.digest(bytes);
+        var sha1 = await crypto.subtle.digest('SHA-1', bytes);
+        var sha256 = await crypto.subtle.digest('SHA-256', bytes);
+        var sha512 = await crypto.subtle.digest('SHA-512', bytes);
+        results.innerHTML =
+          resultRow('MD5', md5Value) +
+          resultRow('SHA-1', window.MD5.toHex(new Uint8Array(sha1))) +
+          resultRow('SHA-256', window.MD5.toHex(new Uint8Array(sha256))) +
+          resultRow('SHA-512', window.MD5.toHex(new Uint8Array(sha512)));
+        showMessage('计算完成', 'success');
+      } catch (e) {
+        showMessage('计算失败：' + (e && e.message ? e.message : String(e)), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '计算';
+      }
+    }
+
+    btn.addEventListener('click', compute);
+    clearBtn.addEventListener('click', function () {
+      input.value = '';
+      results.innerHTML = '';
+      autoResize(input);
+      clearMessage();
+    });
+    copyBtn.addEventListener('click', async function () {
+      var values = Array.prototype.map.call(
+        results.querySelectorAll('input'),
+        function (el) { return el.value; }
+      );
+      if (!values.length) {
+        showMessage('当前没有可复制的结果', 'error');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(values.join('\n'));
+        showMessage('已复制全部摘要', 'success');
+      } catch (e) {
+        showMessage('复制失败，请逐项选择复制', 'error');
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

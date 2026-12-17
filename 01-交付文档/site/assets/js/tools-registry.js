@@ -20,28 +20,28 @@
       id: 'md5',
       name: 'MD5 / 哈希生成',
       category: '加密与编码',
-      description: '生成 MD5、SHA-1、SHA-256 摘要。规划中。',
-      href: '',
+      description: '生成 MD5、SHA-1、SHA-256、SHA-512 摘要，纯本地计算。',
+      href: 'tools/hash/',
       tags: ['MD5', 'SHA'],
-      status: 'soon'
+      status: 'ready'
     },
     {
       id: 'base64',
       name: 'Base64 编解码',
       category: '加密与编码',
-      description: '文本与 Base64 互转，支持 URL-safe 变体。规划中。',
-      href: '',
+      description: '文本与 Base64 互转，支持 URL-safe 变体与中文 UTF-8。',
+      href: 'tools/base64/',
       tags: ['Base64'],
-      status: 'soon'
+      status: 'ready'
     },
     {
       id: 'timestamp',
       name: '时间戳转换',
       category: '开发与运维',
-      description: 'Unix 时间戳与日期互转，支持毫秒/秒。规划中。',
-      href: '',
+      description: 'Unix 时间戳与日期互转，支持秒/毫秒与当前时间。',
+      href: 'tools/timestamp/',
       tags: ['时间'],
-      status: 'soon'
+      status: 'ready'
     }
   ];
 

@@ -98,7 +98,7 @@
   function init() {
     var headerHost = doc.querySelector('[data-site-header]');
     var activeTool = headerHost ? headerHost.getAttribute('data-active') : '';
-    var homeHref = activeTool ? '../' : './';
+    var homeHref = activeTool ? '../../' : './';
     renderHeader(activeTool, homeHref);
     renderFooter();
     renderHome();

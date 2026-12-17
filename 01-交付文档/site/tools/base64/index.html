@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Base64 编解码 - dong的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+  <div data-site-header data-active="Base64 编解码"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="../../">首页</a> / Base64 编解码</div>
+
+    <section class="panel">
+      <h2>Base64 编解码</h2>
+      <p class="hint">文本与 Base64 互转，按 UTF-8 处理中文，支持 URL-safe 变体。</p>
+
+      <div class="tabs">
+        <button class="tab active" id="tab-encode" data-mode="encode" type="button">编码</button>
+        <button class="tab" id="tab-decode" data-mode="decode" type="button">解码</button>
+      </div>
+
+      <div class="field">
+        <label class="checkbox-label">
+          <input id="url-safe" type="checkbox"> URL-safe 变体（+ / 转为 - _，省略尾部 =）
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="b64-input" id="b64-input-label">输入文本</label>
+        <textarea id="b64-input" class="textarea auto" rows="1" spellcheck="false"></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button id="b64-run" class="btn" type="button">编码</button>
+        <button id="b64-copy" class="btn ghost" type="button">复制结果</button>
+        <button id="b64-clear" class="btn ghost" type="button">清空</button>
+      </div>
+
+      <div id="b64-msg" class="message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="field" style="margin-bottom:0">
+        <label for="b64-output" id="b64-output-label">编码结果</label>
+        <textarea id="b64-output" class="textarea auto" rows="1" readonly spellcheck="false"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../../assets/js/site.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var mode = 'encode';
+    var input = document.getElementById('b64-input');
+    var output = document.getElementById('b64-output');
+    var urlSafe = document.getElementById('url-safe');
+    var runBtn = document.getElementById('b64-run');
+    var copyBtn = document.getElementById('b64-copy');
+    var clearBtn = document.getElementById('b64-clear');
+    var msg = document.getElementById('b64-msg');
+    var inputLabel = document.getElementById('b64-input-label');
+    var outputLabel = document.getElementById('b64-output-label');
+    var encoder = new TextEncoder();
+    var decoder = new TextDecoder('utf-8', { fatal: true });
+
+    function showMessage(text, type) {
+      msg.textContent = text;
+      msg.className = 'message show ' + (type || 'success');
+    }
+
+    function clearMessage() {
+      msg.textContent = '';
+      msg.className = 'message';
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, 42) + 'px';
+    }
+
+    function setMode(next) {
+      mode = next;
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.classList.toggle('active', tab.getAttribute('data-mode') === mode);
+      });
+      runBtn.textContent = mode === 'encode' ? '编码' : '解码';
+      inputLabel.textContent = mode === 'encode' ? '输入文本' : '输入 Base64';
+      outputLabel.textContent = mode === 'encode' ? '编码结果' : '解码结果';
+      clearMessage();
+    }
+
+    function encodeText(text, safe) {
+      var bytes = encoder.encode(text);
+      var binary = '';
+      for (var i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      var value = btoa(binary);
+      if (safe) {
+        value = value.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+      return value;
+    }
+
+    function decodeText(text, safe) {
+      var value = text.replace(/\s/g, '');
+      if (safe) {
+        value = value.replace(/-/g, '+').replace(/_/g, '/');
+        while (value.length % 4 !== 0) value += '=';
+      }
+      var binary = atob(value);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return decoder.decode(bytes);
+    }
+
+    function run() {
+      clearMessage();
+      var text = input.value;
+      if (!text) {
+        showMessage('请先输入内容', 'error');
+        return;
+      }
+      try {
+        output.value = mode === 'encode'
+          ? encodeText(text, urlSafe.checked)
+          : decodeText(text, urlSafe.checked);
+        autoResize(output);
+        showMessage(mode === 'encode' ? '编码完成' : '解码完成', 'success');
+      } catch (e) {
+        showMessage('处理失败：' + (e && e.message ? e.message : String(e)), 'error');
+      }
+    }
+
+    input.addEventListener('input', function () { autoResize(this); });
+    document.querySelectorAll('.tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { setMode(tab.getAttribute('data-mode')); });
+    });
+    runBtn.addEventListener('click', run);
+    clearBtn.addEventListener('click', function () {
+      input.value = '';
+      output.value = '';
+      autoResize(input);
+      autoResize(output);
+      clearMessage();
+    });
+    copyBtn.addEventListener('click', async function () {
+      if (!output.value) {
+        showMessage('当前没有可复制的结果', 'error');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(output.value);
+        showMessage('已复制到剪贴板', 'success');
+      } catch (e) {
+        output.select();
+        document.execCommand('copy');
+        showMessage('已复制到剪贴板', 'success');
+      }
+    });
+    autoResize(input);
+    autoResize(output);
+  })();
+  </script>
+</body>
+</html>
