@@ -28,7 +28,7 @@
 
       <div class="field-row">
         <div class="field">
-          <label for="password">加密口令</label>
+          <label for="password">加密口令<span class="field-hint">默认 R2oaSp7soSIgJQAJfg，请手动填入</span></label>
           <input id="password" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="与应用中 jasypt.encryptor.password 一致">
         </div>
         <div class="field">
@@ -47,7 +47,7 @@
 
       <div class="field" id="input-field">
         <label for="input-text" id="input-label">明文</label>
-        <textarea id="input-text" class="textarea" spellcheck="false" placeholder="输入待加密的明文；支持每行一条，批量处理"></textarea>
+        <textarea id="input-text" class="textarea auto" rows="1" spellcheck="false" placeholder="输入待加密的明文；支持每行一条，批量处理"></textarea>
       </div>
 
       <div class="field">
@@ -68,7 +68,7 @@
     <section class="panel">
       <div class="field" style="margin-bottom:0">
         <label for="output-text" id="output-label">密文结果</label>
-        <textarea id="output-text" class="textarea" readonly spellcheck="false" placeholder="结果将显示在这里"></textarea>
+        <textarea id="output-text" class="textarea auto" rows="1" readonly spellcheck="false" placeholder="结果将显示在这里"></textarea>
       </div>
     </section>
 
@@ -104,6 +104,15 @@
     var message = document.getElementById('message');
     var inputLabel = document.getElementById('input-label');
     var outputLabel = document.getElementById('output-label');
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, 42) + 'px';
+    }
+
+    inputText.addEventListener('input', function () { autoResize(this); });
+    autoResize(inputText);
+    autoResize(outputText);
 
     function showMessage(text, type) {
       message.textContent = text;
@@ -161,6 +170,7 @@
           results.push(await processLine(lines[i]));
         }
         outputText.value = results.join('\n');
+        autoResize(outputText);
         showMessage('处理完成，共 ' + results.length + ' 条', 'success');
       } catch (e) {
         showMessage('处理失败：' + (e && e.message ? e.message : String(e)), 'error');
@@ -187,6 +197,8 @@
     clearBtn.addEventListener('click', function () {
       inputText.value = '';
       outputText.value = '';
+      autoResize(inputText);
+      autoResize(outputText);
       clearMessage();
     });
     copyBtn.addEventListener('click', async function () {

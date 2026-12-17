@@ -141,6 +141,15 @@ a:hover { color: var(--brand-dark); }
   box-shadow: 0 0 0 3px var(--brand-soft);
 }
 .textarea { font-family: var(--mono); font-size: 13px; resize: vertical; min-height: 140px; line-height: 1.55; }
+.textarea.auto { min-height: 42px; height: 42px; resize: none; overflow: hidden; }
+
+.field-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+  opacity: .65;
+  margin-left: 6px;
+}
 
 .tool-search { max-width: 280px; }
 
