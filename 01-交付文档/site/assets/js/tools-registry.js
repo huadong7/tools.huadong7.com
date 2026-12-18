@@ -42,6 +42,15 @@
       href: 'tools/timestamp/',
       tags: ['时间'],
       status: 'ready'
+    },
+    {
+      id: 'ump',
+      name: 'UMP 账密加解密',
+      category: '加密与编码',
+      description: '兼容 UMP6.0 数据库账密工具（AES-128-ECB，固定密钥），支持批量加解密。',
+      href: 'tools/ump/',
+      tags: ['UMP', 'AES', '账密'],
+      status: 'ready'
     }
   ];
 

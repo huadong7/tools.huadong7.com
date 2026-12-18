@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UMP 配置账密加解密 - dong的工具箱</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+  <div data-site-header data-active="UMP 账密加解密"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="../../">首页</a> / UMP 配置账密加解密</div>
+
+    <section class="panel">
+      <h2>UMP 配置账密加解密</h2>
+      <p class="hint">兼容 UMP6.0 数据库账号密码加密程序（dbEncrypt.jar / ump-decrypt.jar）。算法 AES-128-ECB，密钥固定为 xuanwuAES@123456。</p>
+
+      <div class="note">
+        <strong>安全说明：</strong>本页完全在浏览器本地计算，不发起任何网络请求。明文与密文不会离开你的设备。
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="加解密模式">
+        <button class="tab active" id="tab-encrypt" data-mode="encrypt" type="button">加密</button>
+        <button class="tab" id="tab-decrypt" data-mode="decrypt" type="button">解密</button>
+      </div>
+
+      <div class="field">
+        <label for="ump-key">密钥<span class="field-hint">原工具固定为 xuanwuAES@123456</span></label>
+        <input id="ump-key" class="input" type="text" value="xuanwuAES@123456" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="field">
+        <label for="ump-input" id="ump-input-label">明文</label>
+        <textarea id="ump-input" class="textarea auto" rows="1" spellcheck="false" placeholder="输入待加密的明文；支持每行一条，批量处理"></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button id="ump-run" class="btn" type="button">加密</button>
+        <button id="ump-copy" class="btn ghost" type="button">复制结果</button>
+        <button id="ump-clear" class="btn ghost" type="button">清空</button>
+      </div>
+
+      <div id="ump-msg" class="message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="field" style="margin-bottom:0">
+        <label for="ump-output" id="ump-output-label">密文结果</label>
+        <textarea id="ump-output" class="textarea auto" rows="1" readonly spellcheck="false" placeholder="结果将显示在这里"></textarea>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>使用说明</h2>
+      <ul class="hint" style="padding-left:18px;margin:0">
+        <li>与 dbEncrypt.jar 加密结果一致：同一明文与密钥得到完全相同的密文（ECB 模式无随机因子）。</li>
+        <li>解密框可直接粘贴 Base64 密文；每行一条可批量处理。</li>
+        <li>原工具解密端按 GBK 还原明文，中文会出现乱码；本页按 UTF-8 对称还原，中文可正常显示。ASCII 密码与原工具完全一致。</li>
+        <li>密钥输入框可修改，便于适配同类 AES-128-ECB 工具；长度需为 16 字节。</li>
+      </ul>
+    </section>
+  </main>
+
+  <div data-site-footer></div>
+
+  <script src="../../assets/js/site.js"></script>
+  <script src="../../assets/js/aes-ecb.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var mode = 'encrypt';
+    var keyInput = document.getElementById('ump-key');
+    var input = document.getElementById('ump-input');
+    var output = document.getElementById('ump-output');
+    var runBtn = document.getElementById('ump-run');
+    var copyBtn = document.getElementById('ump-copy');
+    var clearBtn = document.getElementById('ump-clear');
+    var msg = document.getElementById('ump-msg');
+    var inputLabel = document.getElementById('ump-input-label');
+    var outputLabel = document.getElementById('ump-output-label');
+    var encoder = new TextEncoder();
+    var decoder = new TextDecoder('utf-8');
+
+    function showMessage(text, type) {
+      msg.textContent = text;
+      msg.className = 'message show ' + (type || 'success');
+    }
+
+    function clearMessage() {
+      msg.textContent = '';
+      msg.className = 'message';
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, 42) + 'px';
+    }
+
+    function getKey() {
+      var bytes = encoder.encode(keyInput.value);
+      if (bytes.length !== 16) {
+        throw new Error('密钥必须为 16 字节（当前 ' + bytes.length + ' 字节）');
+      }
+      return bytes;
+    }
+
+    function setMode(next) {
+      mode = next;
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.classList.toggle('active', tab.getAttribute('data-mode') === mode);
+      });
+      runBtn.textContent = mode === 'encrypt' ? '加密' : '解密';
+      inputLabel.textContent = mode === 'encrypt' ? '明文' : '密文（Base64）';
+      outputLabel.textContent = mode === 'encrypt' ? '密文结果' : '明文结果';
+      input.placeholder = mode === 'encrypt'
+        ? '输入待加密的明文；支持每行一条，批量处理'
+        : '粘贴 Base64 密文；支持每行一条，批量处理';
+      clearMessage();
+    }
+
+    function processLine(line, key) {
+      if (mode === 'encrypt') {
+        return window.AesEcb.bytesToBase64(
+          window.AesEcb.encryptBytes(encoder.encode(line), key)
+        );
+      }
+      var bytes = window.AesEcb.base64ToBytes(line);
+      return decoder.decode(window.AesEcb.decryptBytes(bytes, key));
+    }
+
+    function run() {
+      clearMessage();
+      var raw = input.value;
+      if (!raw.trim()) {
+        showMessage('请先输入需要处理的内容', 'error');
+        return;
+      }
+      var lines = raw.split(/\r?\n/).filter(function (line) {
+        return line.trim().length > 0;
+      });
+      try {
+        var key = getKey();
+        var results = lines.map(function (line) { return processLine(line.trim(), key); });
+        output.value = results.join('\n');
+        autoResize(output);
+        showMessage('处理完成，共 ' + results.length + ' 条', 'success');
+      } catch (e) {
+        showMessage('处理失败：' + (e && e.message ? e.message : String(e)), 'error');
+      }
+    }
+
+    input.addEventListener('input', function () { autoResize(this); });
+    document.querySelectorAll('.tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { setMode(tab.getAttribute('data-mode')); });
+    });
+    runBtn.addEventListener('click', run);
+    clearBtn.addEventListener('click', function () {
+      input.value = '';
+      output.value = '';
+      autoResize(input);
+      autoResize(output);
+      clearMessage();
+    });
+    copyBtn.addEventListener('click', async function () {
+      if (!output.value) {
+        showMessage('当前没有可复制的结果', 'error');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(output.value);
+        showMessage('已复制到剪贴板', 'success');
+      } catch (e) {
+        output.select();
+        document.execCommand('copy');
+        showMessage('已复制到剪贴板', 'success');
+      }
+    });
+    autoResize(input);
+    autoResize(output);
+  })();
+  </script>
+</body>
+</html>

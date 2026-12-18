@@ -46,6 +46,16 @@ tools.huadong7.com/
 - 路径：`/tools/timestamp/`
 - 秒/毫秒时间戳与本地日期互转，显示当前时间与所在时区
 
+### UMP 配置账密加解密
+
+- 路径：`/tools/ump/`
+- 来源：`UMP应用配置账密加解密工具` 目录下的 `dbEncrypt.jar`（加密）与 `ump-decrypt.jar`（解密）
+- 算法：`AES/ECB/PKCS5Padding`，固定密钥 `xuanwuAES@123456`（16 字节），明文 UTF-8，密文 Base64
+- ECB 无随机因子，同一明文与密钥得到完全一致的密文；支持批量输入输出
+- 因浏览器 WebCrypto 不支持 ECB，采用本地 JS 实现 `assets/js/aes-ecb.js`，已用 Node crypto 与 Java 向量双向校验通过（含中文）
+- 说明：原工具解密端用 GBK 还原，中文会乱码；本页按 UTF-8 对称还原，中文正常，ASCII 与原工具完全一致
+- 密钥框可修改以适配同类 AES-128-ECB 工具，需为 16 字节
+
 ## 站点扩展方式
 
 首页工具列表由 `01-交付文档/site/assets/js/tools-registry.js` 单一数据源驱动。新增工具步骤：
@@ -56,7 +66,7 @@ tools.huadong7.com/
 4. 如需新增分类，同时在 `index.html` 的分栏 chip 中添加对应 `data-category`。
 5. 规划中的工具可将 `status` 设为 `soon`，卡片显示为不可点击的"规划中"。
 
-当前四个工具均已上线，状态均为 `ready`。
+当前五个工具均已上线，状态均为 `ready`。
 
 ## 部署说明
 
